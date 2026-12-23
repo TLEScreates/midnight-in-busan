@@ -121,8 +121,8 @@ def header(active,pre):
     def navlink(label,path,key):
         return f'<a href="{pre}{path}"'+(' aria-current="page"' if key==active else '')+f'>{label}</a>'
     left=navlink('Home','index.html','home')+navlink('Journal','journal.html','journal')
-    right=navlink('Album','gallery.html','gallery')+navlink('About','about.html','about')
-    return f'<a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="wrap header-inner centered-header"><nav class="nav-side nav-left" aria-label="Journal navigation">{left}</nav><a href="{pre}index.html" class="brand centered-brand"><span class="brand-mark" aria-hidden="true">☾</span><span class="brand-name">{e(TITLE)}</span></a><nav class="nav-side nav-right" aria-label="Album and about navigation">{right}</nav><button class="theme-btn centered-theme" aria-label="Switch to dark mode">☾</button></div></header>'
+    right=navlink('Album','gallery.html','gallery')+navlink('Subscribe','subscribe.html','subscribe')
+    return f'<a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="wrap header-inner centered-header"><nav class="nav-side nav-left" aria-label="Journal navigation">{left}</nav><a href="{pre}index.html" class="brand centered-brand"><span class="brand-mark" aria-hidden="true">☾</span><span class="brand-name">{e(TITLE)}</span></a><nav class="nav-side nav-right" aria-label="Album and subscription navigation">{right}</nav><button class="theme-btn centered-theme" aria-label="Switch to dark mode">☾</button></div></header>'
 def footer(pre):
     return f'<footer class="foot"><div class="wrap foot-inner"><div><a class="brand" href="{pre}index.html"><span class="brand-mark" aria-hidden="true">☾</span><span class="brand-name">{e(TITLE)}</span></a><div class="foot-copy">A journal by {e(AUTHOR)} · Est. 2023</div></div><div class="foot-links">{social_links()}<a href="{pre}subscribe.html">Subscribe</a><a href="{pre}rss.xml">RSS</a><a href="{e(EDITOR)}" target="_blank" rel="noopener noreferrer">Editor sign-in ↗</a></div></div></footer>'
 def layout(body,active='home',pre='',title=None,description=None,path='index.html',og_image=''):
@@ -145,27 +145,53 @@ def newsletter(pre=''):
     sub=safe_url(S.get('subscribeUrl'))
     cta=f'<a class="btn" href="{e(sub)}" target="_blank" rel="noopener noreferrer">Subscribe by email ↗</a>' if sub else f'<a class="btn" href="{pre}subscribe.html">Get updates</a>'
     return f'<div class="newsletter"><div><p class="eyebrow">From Korea to your inbox</p><h2>Stay in the know.</h2><p>Follow along with new stories, little moments and adventures.</p></div><div class="newsletter-actions">{cta}<a class="btn secondary" href="{pre}rss.xml">RSS feed</a></div></div>'
+# Convert the bundled Equal Earth outlines and anchors to a standard Mercator map.
+# The original coordinates were projected with scale 224 and translate (600,310).
+# Invert Equal Earth first; then use the same geographic point in Mercator.
+MAP_WIDTH, MAP_HEIGHT = 1200, 800
+def mercator_point(x, y):
+    a1, a2, a3, a4 = 1.340264, -0.081106, 0.000893, 0.003796
+    projected_y = (310 - y) / 224
+    theta = projected_y / a1
+    for _ in range(8):
+        t2 = theta * theta
+        t6 = t2 ** 3
+        t8 = t2 ** 4
+        derivative = a1 + 3*a2*t2 + 7*a3*t6 + 9*a4*t8
+        theta -= (theta*(a1+a2*t2+a3*t6+a4*t8)-projected_y) / derivative
+    t2 = theta*theta
+    derivative = a1+3*a2*t2+7*a3*t2**3+9*a4*t2**4
+    lon = (x-600)/224 * 3*derivative/(2*math.sqrt(3)*math.cos(theta))
+    lat = math.asin(max(-1,min(1,2*math.sin(theta)/math.sqrt(3))))
+    lon = max(-math.pi, min(math.pi, lon))
+    lat = max(math.radians(-85), min(math.radians(85), lat))
+    scale = (MAP_WIDTH-24)/(2*math.pi)
+    return round(MAP_WIDTH/2+scale*lon,1), round(557-scale*math.asinh(math.tan(lat)),1)
+def mercator_path(path):
+    return re.sub(r'([ML])(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)',
+                  lambda m: m[1]+','.join(map(str,mercator_point(float(m[2]),float(m[3])))),path)
+
 def world_map():
     counts=country_counts()
     land=[]; labels=[]
     # Country outlines are muted until hovered. Active destinations have a visible soft tint.
     for d in WORLD:
-        name=d['country']; count=counts.get(name,0); path=d['path']; colour=country_colour(name)
+        name=d['country']; count=counts.get(name,0); path=mercator_path(d['path']); colour=country_colour(name)
         if path:
             if count:
                 land.append(f'<a href="{e(country_url(name))}" class="map-country map-visited" style="--country:{colour}" data-map-country="{e(name)}" aria-label="{e(name)}: {count} stories"><title>{e(name)} · {count} {"story" if count==1 else "stories"}</title><path d="{e(path)}" fill-rule="evenodd"/></a>')
             else:
                 land.append(f'<g class="map-country map-unvisited" aria-hidden="true"><title>{e(name)} · No stories yet</title><path d="{e(path)}" fill-rule="evenodd"/></g>')
         if count:
-            x,y=d['anchor']
+            x,y=mercator_point(*d['anchor'])
             # Space the East Asian destinations so individual countries are easy to select.
             dx,dy={'South Korea':(-111,-32),'Japan':(34,-13),'Taiwan':(24,40),'United States':(-12,38)}.get(name,(22,-20))
             tx,ty=x+dx,y+dy
             width= max(92, len(name)*7.6+34)
-            tx=max(10,min(tx,1190-width));ty=max(18,min(ty,600))
+            tx=max(10,min(tx,MAP_WIDTH-10-width));ty=max(18,min(ty,MAP_HEIGHT-18))
             labels.append(f'<a href="{e(country_url(name))}" class="map-pin" data-map-country="{e(name)}" style="--country:{colour}" aria-label="{e(name)}: {count} stories"><title>{e(name)} · {count} {"story" if count==1 else "stories"}</title><path class="pin-line" d="M{x},{y} L{tx+width/2},{ty}"/><circle class="pin-ring" cx="{x}" cy="{y}" r="7"/><circle class="pin-dot" cx="{x}" cy="{y}" r="3.6"/><rect class="pin-label" x="{tx}" y="{ty-16}" width="{width}" height="29" rx="14.5"/><circle class="pin-swatch" cx="{tx+13}" cy="{ty-1.5}" r="4"/><text x="{tx+23}" y="{ty+3}" class="pin-text">{e(name)}</text></a>')
     chips=''.join(f'<a class="destination-chip" href="{e(country_url(c))}" data-map-country="{e(c)}" style="--country:{country_colour(c)}"><span class="destination-dot"></span>{e(c)} <span class="destination-number">{n}</span></a>' for c,n in sorted(counts.items(),key=lambda item:(-item[1],item[0])))
-    return f'<section class="world-map-section" aria-label="Explore stories by country"><div class="map-stage"><svg class="world-map" viewBox="0 0 1200 570" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="World map of Emma’s journal destinations"><g class="map-land">{"".join(land)}</g><g class="map-pins">{"".join(labels)}</g></svg></div><div class="destination-bar"><span class="destination-instruction">Choose a destination</span><div class="destination-chips">{chips}</div></div></section>'
+    return f'<section class="world-map-section" aria-label="Explore stories by country"><div class="map-stage"><svg class="world-map" viewBox="0 0 {MAP_WIDTH} {MAP_HEIGHT}" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="World map of Emma’s journal destinations"><g class="map-land">{"".join(land)}</g><g class="map-pins">{"".join(labels)}</g></svg></div><div class="destination-bar"><span class="destination-instruction">Choose a destination</span><div class="destination-chips">{chips}</div></div></section>'
 def home():
     featured=''
     if posts:
@@ -175,8 +201,7 @@ def home():
     recent=f'<section class="wrap" style="padding-bottom:56px"><div class="section-heading"><div><h2>More from the journal</h2></div><a class="text-link" href="journal.html">Browse the archive →</a></div><div class="post-grid">{others}</div></section>' if others else ''
     counts={c:len([p for p in posts if p.get('category')==c]) for c in CATEGORIES}
     categories=''.join(f'<a class="category-item" href="journal.html?{urlencode({"category":c})}"><div>{e(c)}<small>{n} stories</small></div><span aria-hidden="true">→</span></a>' for c,n in counts.items())
-    aboutphoto=image(S.get('profile'),'Portrait of '+AUTHOR,cls='about-image')
-    return f'{world_map()}{featured}{recent}<section class="wrap" style="padding-bottom:56px"><div class="section-heading"><h2>Explore the journal</h2></div><div class="category-grid">{categories}</div></section><section class="about-band"><div class="wrap about-inner">{aboutphoto}<div><p class="eyebrow">Behind the blog</p><h2>Hi, I’m {e(AUTHOR)}.</h2><p>{e(S.get("bio"))}</p></div><a class="btn light" href="about.html">More about me →</a></div></section><section class="wrap section">{newsletter()}</section>'
+    return f'{world_map()}{featured}{recent}<section class="wrap" style="padding-bottom:56px"><div class="section-heading"><h2>Explore the journal</h2></div><div class="category-grid">{categories}</div></section><section class="wrap section">{newsletter()}</section>'
 def journal():
     years=sorted({p['date'][:4] for p in posts},reverse=True)
     cat_options=''.join(f'<option value="{e(c)}">{e(c)}</option>' for c in CATEGORIES)
