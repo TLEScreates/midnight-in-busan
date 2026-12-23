@@ -1,0 +1,1 @@
+Optional: when follow.it asks you to upload an HTML verification file, put that exact downloaded file in this directory. The site builder publishes it alongside rss.xml at the public site root. Do not add passwords, login tokens or unrelated files here.

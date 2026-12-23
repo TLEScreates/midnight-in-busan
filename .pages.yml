@@ -1,0 +1,121 @@
+media:
+  input: media
+  output: /media
+  extensions: [jpg, jpeg, png, webp, gif, avif]
+  maxsize: 8MB
+  rename: safe
+content:
+  - name: posts
+    label: Journal posts
+    type: collection
+    path: content/posts
+    format: json
+    filename: "{year}-{month}-{day}-{primary}.json"
+    view:
+      primary: title
+      fields: [title, date, category, countries, published]
+      sort: [date, title]
+      search: [title, category, countries]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: Post title
+        type: string
+        required: true
+      - name: date
+        label: Publication date
+        type: date
+        required: true
+      - name: category
+        label: Category
+        type: select
+        options:
+          values: ["Life lately", "Travel & adventures", "Teaching & life abroad", "Food & culture"]
+        default: "Life lately"
+      - name: countries
+        label: Countries / destinations
+        type: select
+        description: Choose every destination this story is actually about. New destinations light up automatically on the homepage map.
+        options:
+          multiple: true
+          values: ["Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan", "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bhutan", "Bolivia", "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cambodia", "Cameroon", "Canada", "Cape Verde", "Central African Republic", "Chad", "Chile", "China", "Colombia", "Comoros", "Costa Rica", "Croatia", "Cuba", "Cyprus", "Czech Republic", "Democratic Republic of Congo", "Denmark", "Djibouti", "Dominica", "Dominican Republic", "East Timor", "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Ethiopia", "Falkland Islands", "Fiji", "Finland", "France", "French Southern and Antarctic Lands", "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Greece", "Greenland", "Grenada", "Guatemala", "Guinea", "Guinea-Bissau", "Guyana", "Haiti", "Honduras", "Hong Kong", "Hungary", "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland", "Israel", "Italy", "Ivory Coast", "Jamaica", "Japan", "Jordan", "Kazakhstan", "Kenya", "Kiribati", "Kosovo", "Kuwait", "Kyrgyzstan", "Laos", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg", "Macau", "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Mauritania", "Mauritius", "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Morocco", "Mozambique", "Myanmar", "Namibia", "Nauru", "Nepal", "Netherlands", "New Caledonia", "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Korea", "North Macedonia", "Northern Cyprus", "Norway", "Oman", "Pakistan", "Palau", "Palestine", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Poland", "Portugal", "Puerto Rico", "Qatar", "Republic of the Congo", "Romania", "Russia", "Rwanda", "Saint Kitts and Nevis", "Saint Lucia", "Samoa", "San Marino", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "Somaliland", "South Africa", "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", "Sweden", "Switzerland", "Syria", "São Tomé and Príncipe", "Taiwan", "Tajikistan", "Tanzania", "Thailand", "Togo", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "Uruguay", "Uzbekistan", "Vanuatu", "Vatican City", "Venezuela", "Vietnam", "Western Sahara", "Yemen", "Zambia", "Zimbabwe", "eSwatini"]
+        default: ["South Korea"]
+      - name: excerpt
+        label: Short introduction
+        type: text
+        description: A sentence or two for the homepage preview.
+      - name: cover
+        label: Cover photograph
+        type: image
+      - name: coverAlt
+        label: Cover photo description
+        type: string
+      - name: body
+        label: Your story
+        type: rich-text
+        required: true
+        options:
+          format: html
+      - name: published
+        label: Show on the blog
+        type: boolean
+        default: true
+        description: Off hides this post on the website, but it remains visible in the public GitHub repository. Keep truly private drafts on your own device.
+      - name: originalUrl
+        label: Original Wix link (leave blank for new posts)
+        type: string
+      - name: readingTime
+        label: Reading time (optional; calculated automatically if blank)
+        type: string
+  - name: settings
+    label: Blog details & socials
+    type: file
+    path: content/settings.json
+    format: json
+    operations: false
+    fields:
+      - name: title
+        label: Blog name
+        type: string
+        required: true
+      - name: tagline
+        label: Short description
+        type: string
+      - name: author
+        label: Author display name
+        type: string
+      - name: bio
+        label: About you
+        type: text
+      - name: hero
+        label: Homepage banner photograph
+        type: image
+      - name: journeyMap
+        label: Original travel map (About page)
+        type: image
+      - name: profile
+        label: Profile photograph
+        type: image
+      - name: instagram
+        label: Instagram profile URL
+        type: string
+      - name: facebook
+        label: Facebook profile URL
+        type: string
+      - name: otherSocial
+        label: Other social profile URL
+        type: string
+      - name: otherSocialLabel
+        label: Other social profile name
+        type: string
+      - name: subscribeUrl
+        label: follow.it subscription page URL
+        type: string
+      - name: siteUrl
+        label: Public site URL (optional; detected on GitHub)
+        type: string
+      - name: contactEmail
+        label: Public contact email (optional)
+        type: string
