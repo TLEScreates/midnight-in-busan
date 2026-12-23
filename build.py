@@ -127,7 +127,7 @@ def footer(pre):
     return f'<footer class="foot"><div class="wrap foot-inner"><div><a class="brand" href="{pre}index.html"><span class="brand-mark" aria-hidden="true">☾</span><span class="brand-name">{e(TITLE)}</span></a><div class="foot-copy">A journal by {e(AUTHOR)} · Est. 2023</div></div><div class="foot-links">{social_links()}<a href="{pre}subscribe.html">Subscribe</a><a href="{pre}rss.xml">RSS</a><a href="{e(EDITOR)}" target="_blank" rel="noopener noreferrer">Editor sign-in ↗</a></div></div></footer>'
 def layout(body,active='home',pre='',title=None,description=None,path='index.html',og_image=''):
     desc=description or TAGLINE
-    meta=f'<meta name="description" content="{e(desc)}"><meta property="og:title" content="{e(title or TITLE)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="{ "article" if active=="post" else "website"}">'
+    meta=f'<meta name="follow.it-verification-code" content="R0nZ8jjtv5ReYPHHsyZr"/><meta name="description" content="{e(desc)}"><meta property="og:title" content="{e(title or TITLE)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="{ "article" if active=="post" else "website"}">'
     if URL: meta+=f'<link rel="canonical" href="{e(canonical(path))}"><meta property="og:url" content="{e(canonical(path))}">'
     if URL and og_image:
         imgpath=media_path(og_image)
